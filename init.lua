@@ -345,15 +345,26 @@ local Lighter = Class{
     })
   end,
   drawLights = function(self)
+    local g = love.graphics
+    local stencilState = g.setStencilState -- LÖVE 12, where stencil and setStencilTest are deprecated
     for _, light in ipairs(self.lights) do
-      love.graphics.stencil(self.stencilFunctions[light], "replace", 1)
-      love.graphics.setStencilTest("greater", 0)
+      if stencilState then
+        g.clear(false, true, false)
+        g.setStencilState("replace", "always", 1)
+        g.setColorMask(false)
+        self.stencilFunctions[light]()
+        g.setColorMask(true)
+        g.setStencilState("keep", "greater", 0)
+      else
+        g.stencil(self.stencilFunctions[light], "replace", 1)
+        g.setStencilTest("greater", 0)
+      end
       local w, h = light.gradientImage:getDimensions()
       local scale = light.radius / w
-      love.graphics.setColor(light.r, light.g, light.b, light.a)
-      love.graphics.draw(light.gradientImage, light.x, light.y, 0, scale, scale, w/2, h/2)
-      love.graphics.setColor(1,1,1,1)
-      love.graphics.setStencilTest()
+      g.setColor(light.r, light.g, light.b, light.a)
+      g.draw(light.gradientImage, light.x, light.y, 0, scale, scale, w/2, h/2)
+      g.setColor(1,1,1,1)
+      if stencilState then g.setStencilState() else g.setStencilTest() end
     end
   end
 }
